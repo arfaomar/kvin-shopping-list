@@ -1,8 +1,6 @@
-[package]
-name = "shopping-list"
-version = "0.1.0"
-edition = "2024"
+[workspace]
+members = [
+    "frontend",
+]
 
-[dependencies]
-kvin = { git = "https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git" }
-yew = { git = "https://github.com/yewstack/yew/", features = ["csr"] }
+resolver = "3"
