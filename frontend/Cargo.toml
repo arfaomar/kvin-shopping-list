@@ -1,0 +1,9 @@
+[package]
+name = "shopping-list-frontend"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+kvin = { git = "https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git" }
+yew = { version = "0.22.0", features = ["csr"] }
+yew-router = { version = "0.19.0" }

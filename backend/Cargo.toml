@@ -1,0 +1,12 @@
+[package]
+name = "shopping-list-backend"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+kvin = { git = "https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git" }
+axum = { version = "0.8.8" }
+tokio = { version = "1.49.0", features = ["full"] }
+tower-http = { version = "0.6.8", features = ["fs", "trace", "set-header"] }
+mime_guess = "2.0.5"
+tower = "0.5.3"
