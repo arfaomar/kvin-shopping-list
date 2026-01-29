@@ -3,8 +3,9 @@ use web_sys::console;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
+use crate::api::{JsonProducts, get_shopping_list};
+use crate::components::item_row::{ItemRow, ItemRowProps};
 use crate::route::Route;
-use crate::api::{get_shopping_list, JsonEntry, JsonProducts};
 
 #[derive(Properties, PartialEq)]
 pub struct ListProps {
@@ -41,7 +42,7 @@ pub fn list(props: &ListProps) -> Html {
             let products = products.clone();
             let id = id.clone();
 
-            console::log_1(&format!("Fetching products for ID: {}", id).into() );
+            console::log_1(&format!("Fetching products for ID: {}", id).into());
             spawn_local(async move {
                 match get_shopping_list(id).await {
                     Ok(fetched_products) => {
@@ -59,41 +60,30 @@ pub fn list(props: &ListProps) -> Html {
 
     html! {
         <div class="container">
-            <div class="flex flex-col gap-2 mb-6">
-                <h1 class="text-3xl font-bold">{"Shopping List"}</h1>
+            <header class="flex flex-col gap-y-2">
+                <h1 class="text-3xl font-bold">{"View List"}</h1>
                 <small class="text-gray-600">
-                    {"This is the shopping list page. You can edit the list or go back to the index."}
+                    {"This is the shopping list page. You can edit the list or create a new one."}
                 </small>
-            </div>
-            <div class="toolbar">
+            </header>
+            <div class="toolbar my-4">
                 <button class="button-lg button-col-primary" onclick={on_create_new}>{"Create List"}</button>
                 <button class="button-lg button-col-primary" onclick={on_edit}>{"Edit List"}</button>
             </div>
-            <div class="card mt-3">
-                <ul>
+            <div class="card">
+                <table class="w-full">
+                    <thead>
+                        <tr>
+                            <th class="w-32"></th>
+                            <th class="text-left">{"Item"}</th>
+                            <th class="text-left">{"Quantity"}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
                     {
                         if let Some(products) = &*products {
-                            products.products.iter().map(|entry: &JsonEntry| {
-                                html! {
-                                    <li>
-                                        <h3>{ &entry.name }</h3>
-                                        <p>{ format!("Amount: {}", entry.amount) }</p>
-                                        {
-                                            if let Some(description) = &entry.description {
-                                                html! { <p>{ description }</p> }
-                                            } else {
-                                                html! {}
-                                            }
-                                        }
-                                        {
-                                            if let Some(image_url) = &entry.image_url {
-                                                html! { <img src={image_url.clone()} alt={entry.name.clone()} style="max-width: 200px;" /> }
-                                            } else {
-                                                html! {}
-                                            }
-                                        }
-                                    </li>
-                                }
+                            products.products.iter().cloned().map(|entry| {
+                                html! { <ItemRow entry={entry}> <></> </ItemRow> }
                             }).collect::<Html>()
                         } else {
                             if *load_error {
@@ -103,7 +93,8 @@ pub fn list(props: &ListProps) -> Html {
                             }
                         }
                     }
-                </ul>
+                    </tbody>
+                </table>
             </div>
         </div>
     }

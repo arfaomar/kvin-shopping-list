@@ -1,11 +1,12 @@
+mod api;
+mod components;
 mod pages;
 mod route;
-mod api;
 
+use pages::{index::Index, list::List, list_edit::ListEdit};
+use route::Route;
 use yew::prelude::*;
 use yew_router::{BrowserRouter, Switch};
-use route::Route;
-use pages::{index::Index, list::List, list_edit::ListEdit};
 
 fn switch(route: Route) -> Html {
     match route {

@@ -1,2 +1,15 @@
 [build]
 dist = "../public"
+
+[[hooks]]
+stage = "pre_build"
+command = "bin/tailwindcss.exe"
+command_arguments = [
+    "-i", "styles/tailwind.css",
+    "-o", "../public/tailwind.css",
+    "--content", "index.html,src/**/*.rs",
+    "-m"
+]
+
+[env]
+API_BASE_URL = { value = "${API_BASE_URL}" }

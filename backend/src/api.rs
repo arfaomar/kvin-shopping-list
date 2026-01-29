@@ -1,18 +1,24 @@
-use std::sync::Arc;
+use crate::error::ApiError;
+use axum::Json;
+use axum::extract::{Json as AxumJson, Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use kvin::{Key, Kvin, Value, KvStore, BorrowedValue};
+use kvin::{BorrowedValue, Key, KvStore, Kvin, Value};
+use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use serde_json::{from_str, to_string};
+use serde_json::from_str;
+use std::collections::HashMap;
+use std::sync::Arc;
 use tokio::sync::RwLock;
-use axum::extract::{State, Path, Json as AxumJson};
 use tracing::{debug, error};
 
 // It allows sharing the Kvin instance across different parts of the application
 // with thread-safe read and write access.
 #[derive(Clone)]
 pub struct AppState {
-    pub(crate) kvin: Arc<RwLock<Kvin>>,
+    pub kvin: Arc<RwLock<Kvin>>,
+    pub http: reqwest::Client,
+    pub pexels_key: String,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -28,116 +34,113 @@ struct JsonEntry {
     image_url: Option<String>,
 }
 
-pub async fn kv_post (
+pub async fn kv_post(
     State(state): State<AppState>,
     AxumJson(payload): AxumJson<JsonProducts>,
-) -> impl IntoResponse {
-
-    let value = match to_string(&payload) {
-        Ok(json_str) => Value::Text(json_str),
-        Err(e) => {
-            error!(target: "backend", "(POST) Error serializing JSON: {:?}", e);
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        }
-    };
+) -> Result<impl IntoResponse, ApiError> {
+    let json_str = serde_json::to_string(&payload)?;
+    let value = Value::Text(json_str);
 
     let uuid = uuid::Uuid::new_v4().to_string();
     let mut store = state.kvin.write().await;
-    match store.put(Key::Text(uuid.clone()), value) {
-        Ok(_) => {
-            debug!(target: "backend", "(POST) Stored entry successfully with UUID: {:?}", uuid);
-            (StatusCode::OK, uuid).into_response()
-        },
-        Err(e) => {
-            debug!(target: "backend", "(POST) Error storing entry: {:?}", e);
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
-        },
-    }
+
+    store.put(Key::Text(uuid.clone()), value)?; // KeyExists -> 409 automatically
+
+    debug!(target: "backend", "(POST) Created new key successfully");
+    Ok((StatusCode::CREATED, uuid))
 }
 
 pub async fn kv_get(
     State(state): State<AppState>,
     Path(key_str): Path<String>,
-) -> impl IntoResponse {
-
-    let key = Key::Text(key_str.clone());
-
+) -> Result<impl IntoResponse, ApiError> {
     let store = state.kvin.read().await;
 
-    match store.get(&key) {
-        Ok(Some(v)) => {
-            let value_str : String = match v {
-                BorrowedValue::Text(text) => text.to_string(),
-                _ => "Unsupported value type".to_string(),
-            };
+    let v = store.get(Key::Text(key_str))?; // Kv error -> ApiError mapping
 
-            let response: JsonProducts = match from_str(&value_str) {
-                Ok(products) => products,
-                Err(e) => {
-                    error!(target: "backend", "(GET) Error parsing JSON for key {:?}: {:?}", key_str, e);
-                    return (StatusCode::INTERNAL_SERVER_ERROR, "Error parsing JSON").into_response();
-                }
-            };
+    let v = match v {
+        Some(v) => v,
+        None => return Err(ApiError::NotFound),
+    };
 
-            debug!(target: "backend", "(GET) Key found: {:?}", key_str);
-            (StatusCode::OK, AxumJson(response)).into_response()
-        },
-        Ok(None) => {
-            debug!(target: "backend", "(GET) Key not found: {:?}", key_str);
-            (StatusCode::NOT_FOUND, "Key not found").into_response()
-        },
-        Err(e) => {
-            error!(target: "backend", "(GET) Error retrieving key {:?}: {:?}", key_str, e);
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
-        },
-    }
+    let s = match v {
+        BorrowedValue::Text(t) => t,
+        _ => return Err(ApiError::UnsupportedValueType),
+    };
+
+    let response: JsonProducts = from_str(s).map_err(|e| {
+        // treat as server-side data corruption rather than client error
+        tracing::error!(target: "backend", "(GET) Stored JSON invalid: {e:?}");
+        ApiError::UnsupportedValueType
+    })?;
+
+    debug!(target: "backend", "(GET) Retrieved key successfully");
+    Ok((StatusCode::OK, AxumJson(response)))
 }
 
 pub async fn kv_put(
     State(state): State<AppState>,
     Path(key_str): Path<String>,
     AxumJson(payload): AxumJson<JsonProducts>,
-) -> impl IntoResponse {
-
-    let key = Key::Text(key_str.clone());
-
-    let value = match to_string(&payload) {
-        Ok(json_str) => Value::Text(json_str),
-        Err(e) => {
-            error!(target: "backend", "(PUT) Error serializing JSON for key {:?}: {:?}", key_str, e);
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        }
-    };
+) -> Result<impl IntoResponse, ApiError> {
+    let json_str = serde_json::to_string(&payload)?;
+    let value = Value::Text(json_str);
 
     let mut store = state.kvin.write().await;
-    match store.update(&key, value) {
-        Ok(_) => {
-            debug!(target: "backend", "(PUT) Stored entry successfully for key: {:?}", key_str);
-            StatusCode::OK.into_response()
-        },
-        Err(e) => {
-            debug!(target: "backend", "(PUT) Error storing key {:?}: {:?}", key_str, e);
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
-        },
-    }
+    store.update(&Key::Text(key_str), value)?; // KeyNotFound -> 404
+
+    debug!(target: "backend", "(PUT) Updated key successfully");
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn kv_delete(
     State(state): State<AppState>,
     Path(key_str): Path<String>,
-) -> impl IntoResponse {
-
-    let key = Key::Text(key_str.clone());
-
+) -> Result<impl IntoResponse, ApiError> {
     let mut store = state.kvin.write().await;
-    match store.delete(&key) {
-        Ok(_) => {
-            debug!(target: "backend", "(DELETE) Key deleted successfully: {:?}", key_str);
-            StatusCode::OK.into_response()
-        },
-        Err(e) => {
-            debug!(target: "backend", "(DELETE) Error deleting key {:?}: {:?}", key_str, e);
-            StatusCode::INTERNAL_SERVER_ERROR.into_response()
-        },
+
+    let deleted = store.delete(Key::Text(key_str))?;
+    match deleted {
+        Some(_) => Ok({
+            debug!(target: "backend", "(DELETE) Deleted key successfully");
+            StatusCode::NO_CONTENT
+        }),
+        None => Err({
+            debug!(target: "backend", "(DELETE) Key not found");
+            ApiError::NotFound
+        }),
     }
+}
+
+#[derive(Serialize)]
+pub struct ImageResponse {
+    url: Option<String>,
+}
+
+pub async fn get_image(
+    State(state): State<AppState>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Json<ImageResponse>, ApiError> {
+    debug!(target: "backend", "(GET_IMAGE) Handling image request with params: {:?}", params);
+    let query = params
+        .get("query")
+        .map(|s| s.trim().to_lowercase())
+        .unwrap_or_default();
+
+    debug!(target: "backend", "(GET_IMAGE) Received image query: '{}'", query);
+    if query.is_empty() {
+        debug!(target: "backend", "(GET_IMAGE) Image query is empty");
+        return Ok(Json(ImageResponse { url: None }));
+    }
+
+    debug!(target: "backend", "(GET_IMAGE) Fetching image from Pexels for query: '{} {:?}'", query, state.pexels_key);
+    let url = crate::pexels::fetch_tiny_image(&state.http, &state.pexels_key, query)
+        .await
+        .map_err(|e| {
+            error!(target: "backend", "(GET_IMAGE) Failed to fetch image from Pexels: {}", e);
+            ApiError::UnsupportedValueType
+        })?;
+
+    debug!(target: "backend", "(GET_IMAGE) Fetched image URL successfully");
+    Ok(Json(ImageResponse { url }))
 }

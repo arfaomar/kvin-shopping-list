@@ -1,23 +1,26 @@
-use axum::{routing::post, routing::get, Router};
-use axum::http::{header, HeaderValue, Request};
 use axum::body::Body;
-use axum::{response::IntoResponse};
-use tower::{ServiceExt};
-use tower_http::services::fs::{ServeDir, ServeFile};
-use tower_http::trace::TraceLayer;
-use std::net::{SocketAddr};
+use axum::http::{HeaderValue, Request, header};
+use axum::response::IntoResponse;
+use axum::{Router, routing::get, routing::post};
+use kvin::Kvin;
+use mime_guess::from_path;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
-use kvin::{Kvin};
-use mime_guess::from_path;
 use tokio::signal;
 use tokio::sync::RwLock;
+use tower::ServiceExt;
+use tower_http::services::fs::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
 use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::fmt::format::FmtSpan;
 
 mod api;
-use crate::api::{kv_put, kv_get, kv_post, kv_delete, AppState};
+mod error;
+mod pexels;
+
+use crate::api::{AppState, get_image, kv_delete, kv_get, kv_post, kv_put};
 
 async fn serve_public(req: Request<Body>) -> impl IntoResponse {
     let path = req.uri().path().to_string();
@@ -25,7 +28,7 @@ async fn serve_public(req: Request<Body>) -> impl IntoResponse {
         .fallback(ServeFile::new("public/index.html"))
         .oneshot(req)
         .await
-        .unwrap();  // TODO: handle error properly
+        .unwrap(); // TODO: handle error properly
 
     if path.ends_with(".wasm") {
         res.headers_mut().insert(
@@ -56,23 +59,19 @@ fn load_env() {
     }
 }
 
-fn open_kvin() -> AppState {
-    // PathBuf for correct path handling
+fn open_kvin() -> Kvin {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
 
     let env_data_dir = std::env::var("DATA_DIR").ok();
     let data_dir = manifest_dir.join(env_data_dir.unwrap());
 
-    let kvin = Kvin::open(data_dir);
-    match kvin {
+    match Kvin::open(data_dir) {
         Ok(kvin) => {
             info!(target: "backend", "Kvin store loaded successfully");
-            AppState {
-                kvin: Arc::new(RwLock::new(kvin)),
-            }
+            kvin
         }
         Err(e) => {
-            error!(target: "backend", "Failed to load .env file: {}", e);
+            error!(target: "backend", "Failed to open Kvin store: {}", e);
             std::process::exit(1);
         }
     }
@@ -101,13 +100,25 @@ async fn main() {
 
     load_env();
 
-    let state = open_kvin();
+    let kvin = open_kvin();
+
+    let pexels_key = std::env::var("PEXELS_API_KEY").unwrap_or_else(|_| {
+        error!(target: "backend", "PEXELS_API_KEY is missing in environment");
+        std::process::exit(1);
+    });
+
+    let state = AppState {
+        kvin: Arc::new(RwLock::new(kvin)),
+        http: reqwest::Client::new(),
+        pexels_key,
+    };
 
     let app = Router::new()
         .route("/api/health", get(|| async { "OK" }))
         .route("/api/kv/{key}", get(kv_get).put(kv_put).delete(kv_delete))
         .route("/api/kv", post(kv_post))
-        .fallback(serve_public)// This makes it to a single-page application!
+        .route("/api/image", get(get_image))
+        .fallback(serve_public) // This makes it to a single-page application!
         .with_state(state.clone())
         .layer(TraceLayer::new_for_http());
 
@@ -116,7 +127,7 @@ async fn main() {
         Ok(listener) => {
             info!(target: "backend", "Listening on http://{}", addr);
             listener
-        },
+        }
         Err(e) => {
             error!(target: "backend", "Failed to bind to address {}: {}", addr, e);
             std::process::exit(1);

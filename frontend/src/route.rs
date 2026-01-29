@@ -10,7 +10,7 @@ pub enum Route {
 
     #[at("/list/edit")]
     ListEditNew,
-    
+
     #[at("/list/edit/:id")]
     ListEdit { id: uuid::Uuid },
 

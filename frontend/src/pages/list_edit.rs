@@ -1,10 +1,13 @@
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{console, HtmlFormElement, FormData};
+use web_sys::{FormData, HtmlFormElement, console};
 use yew::prelude::*;
 use yew_router::prelude::*;
 
+use crate::api::{
+    JsonEntry, JsonProducts, create_shopping_list, delete_shopping_list, update_shopping_list,
+};
+use crate::components::item_row::ItemRow;
 use crate::route::Route;
-use crate::api::{create_shopping_list, update_shopping_list, delete_shopping_list, JsonEntry, JsonProducts};
 
 #[derive(Properties, PartialEq)]
 pub struct ListEditProps {
@@ -16,9 +19,7 @@ pub struct ListEditProps {
 pub fn list_edit(props: &ListEditProps) -> Html {
     let navigator = use_navigator().unwrap();
 
-    let editable_products = use_state(|| JsonProducts {
-        products: vec![],
-    });
+    let editable_products = use_state(|| JsonProducts { products: vec![] });
 
     // If props are set up correctly, fetch the shopping list from the backend
     {
@@ -26,7 +27,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
         use_effect_with(props.id, move |list_id| {
             if let Some(id) = *list_id {
                 let editable_products = editable_products.clone();
-                console::log_1(&format!("Fetching products for ID: {}", id).into() );
+                console::log_1(&format!("Fetching products for ID: {}", id).into());
                 spawn_local(async move {
                     match crate::api::get_shopping_list(id).await {
                         Ok(fetched_products) => {
@@ -85,22 +86,30 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                 if id.is_none() {
                     match create_shopping_list(&products_clone).await {
                         Ok(new_id) => {
-                            console::log_1(&format!("Created new shopping list with ID: {}", new_id).into());
+                            console::log_1(
+                                &format!("Created new shopping list with ID: {}", new_id).into(),
+                            );
                             navigator.push(&Route::List { id: new_id });
                         }
                         Err(err) => {
-                            console::log_1(&format!("Error creating shopping list: {}", err).into());
+                            console::log_1(
+                                &format!("Error creating shopping list: {}", err).into(),
+                            );
                         }
                     }
                 } else {
                     let list_id = id.unwrap();
                     match update_shopping_list(list_id, &products_clone).await {
                         Ok(_) => {
-                            console::log_1(&format!("Updated shopping list with ID: {}", list_id).into());
+                            console::log_1(
+                                &format!("Updated shopping list with ID: {}", list_id).into(),
+                            );
                             navigator.push(&Route::List { id: list_id });
                         }
                         Err(err) => {
-                            console::log_1(&format!("Error updating shopping list: {}", err).into());
+                            console::log_1(
+                                &format!("Error updating shopping list: {}", err).into(),
+                            );
                         }
                     }
                 }
@@ -130,11 +139,15 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                 spawn_local(async move {
                     match delete_shopping_list(id).await {
                         Ok(_) => {
-                            console::log_1(&format!("Deleted shopping list with ID: {}", id).into());
+                            console::log_1(
+                                &format!("Deleted shopping list with ID: {}", id).into(),
+                            );
                             navigator.push(&Route::Index);
                         }
                         Err(err) => {
-                            console::log_1(&format!("Error deleting shopping list: {}", err).into());
+                            console::log_1(
+                                &format!("Error deleting shopping list: {}", err).into(),
+                            );
                         }
                     }
                 });
@@ -144,13 +157,13 @@ pub fn list_edit(props: &ListEditProps) -> Html {
 
     html! {
         <div class="container">
-            <div class="flex flex-col gap-2 mb-6">
+            <header class="flex flex-col gap-2 mb-6">
                 <h1 class="text-3xl font-bold">{"Edit List"}</h1>
                 <small class="text-gray-600">
                     {"This is the shopping list edit page. You can add, edit, or remove entries from the list."}
                 </small>
-            </div>
-            <div class="toolbar">
+            </header>
+            <div class="toolbar my-4">
                 <div class="flex justify-between items-center gap-6">
                     <button class="button-lg button-col-primary" onclick={on_list_save}>{"Save"}</button>
                     <button class="button-lg button-col-neutral" onclick={on_list_cancel}>{"Cancel"}</button>
@@ -163,47 +176,59 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                     }
                 }
             </div>
-            <div class="grid grid-cols-10 gap-6 mt-3">
-                <div class="card col-span-6">
-                    <ul>
-                    {
-                        if editable_products.products.len() < 1 {
-                            html! { <li>{"No entries yet."}</li> }
-                        } else {
-                            editable_products.products.iter().enumerate().map(|(i, entry)| {
-                                let idx = i;
-                                let on_delete = {
-                                    let editable_products = editable_products.clone();
-                                    Callback::from(move |_| {
-                                        let mut current_products = (*editable_products).clone();
-                                        if idx < current_products.products.len() {
-                                            current_products.products.remove(idx);
-                                            editable_products.set(current_products);
-                                        }
-                                    })
-                                };
-                                let on_edit = {
-                                    let edit_mode = edit_mode.clone();
-                                    let current_edited_index = current_edited_index.clone();
-                                    Callback::from(move |_| {
-                                        edit_mode.set(!*edit_mode);
-                                        current_edited_index.set(Some(idx));
-                                    })
-                                };
+            <div class="grid grid-cols-10 gap-4">
+                <div class="card col-span-7">
+                    <table class="w-full gap-2">
+                        <thead>
+                            <tr>
+                                <th class="w-32"></th>
+                                <th class="text-left">{"Item"}</th>
+                                <th class="text-left">{"Quantity"}</th>
+                                <th class="w-28"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {
+                                if editable_products.products.len() < 1 {
+                                    html! { <li>{"No entries yet."}</li> }
+                                } else {
+                                    editable_products.products.iter().enumerate().map(|(i, entry)| {
+                                        let idx = i;
+                                        let on_delete = {
+                                            let editable_products = editable_products.clone();
+                                            Callback::from(move |_| {
+                                                let mut current_products = (*editable_products).clone();
+                                                if idx < current_products.products.len() {
+                                                    current_products.products.remove(idx);
+                                                    editable_products.set(current_products);
+                                                }
+                                            })
+                                        };
+                                        let on_edit = {
+                                            let edit_mode = edit_mode.clone();
+                                            let current_edited_index = current_edited_index.clone();
+                                            Callback::from(move |_| {
+                                                edit_mode.set(!*edit_mode);
+                                                current_edited_index.set(Some(idx));
+                                            })
+                                        };
 
-                                html! {
-                                    <li key={idx.to_string()}>
-                                        { format!("{} - {} - {} - {}", entry.name, entry.amount, entry.description.clone().unwrap_or_default(), entry.image_url.clone().unwrap_or_default()) }
-                                        <button class="button-sm button-col-primary" onclick={on_edit}>{"✎"}</button>
-                                        <button class="button-sm button-col-warning" onclick={on_delete}>{"🗑"}</button>
-                                    </li>
+
+                                        html! {
+                                            <ItemRow entry={entry.clone()}>
+                                                <div class="flex justify-between gap-2">
+                                                    <button class="button-sm button-col-primary w-1/2" onclick={on_edit}>{"✏️"}</button>
+                                                    <button class="button-sm button-col-warning w-1/2" onclick={on_delete}>{"🗑️"}</button>
+                                                </div>
+                                            </ItemRow>
+                                        }
+                                    }).collect::<Html>()
                                 }
-                            }).collect::<Html>()
-                        }
-                    }
-                    </ul>
+                            }
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card col-span-4">
+                <div class="card col-span-3">
                     {
                         if *edit_mode {
                             let edit_index = current_edited_index.clone();
@@ -244,24 +269,20 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                                     };
 
                                     html! {
-                                        <div>
-                                            <h3 class="text-xl">{"Edit entry"}</h3>
-                                            <form onsubmit={on_save}>
+                                        <>
+                                            <h3 class="text-xl font-semibold mb-3">{"Edit entry"}</h3>
+                                            <form class="w-full grid grid-cols-2 gap-x-3 gap-y-2" onsubmit={on_save}>
                                                 <label for="name">{"Name:"}</label>
-                                                <input type="text" id="name" name="name" value={entry.name.clone()} />
-                                                <br/>
+                                                <input class="border-1 border-gray-300 rounded-sm" type="text" id="name" name="name" value={entry.name.clone()} />
                                                 <label for="amount">{"Amount:"}</label>
-                                                <input type="number" id="amount" name="amount" value={entry.amount.to_string()} />
-                                                <br/>
+                                                <input class="border-1 border-gray-300 rounded-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" type="number" id="amount" name="amount" value={entry.amount.to_string()} />
                                                 <label for="description">{"Description:"}</label>
-                                                <input type="text" id="description" name="description" value={entry.description.clone().unwrap_or_default()} />
-                                                <br/>
+                                                <input class="border-1 border-gray-300 rounded-sm" type="text" id="description" name="description" value={entry.description.clone().unwrap_or_default()} />
                                                 <label for="image_url">{"Image URL:"}</label>
-                                                <input type="text" id="image_url" name="image_url" value={entry.image_url.clone().unwrap_or_default()} />
-                                                <br/>
+                                                <input class="border-1 border-gray-300 rounded-sm" type="text" id="image_url" name="image_url" value={entry.image_url.clone().unwrap_or_default()} />
                                                 <button class="button-sm button-col-primary" type="submit">{"Save Entry"}</button>
                                             </form>
-                                        </div>
+                                        </>
                                     }
                                 } else {
                                     html! {"No entry found for editing."}
@@ -272,20 +293,16 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                         } else {
                             html! {
                                 <>
-                                    <h3 class="text-xl">{"New entry"}</h3>
-                                    <form onsubmit={on_add}>
+                                    <h3 class="text-xl font-semibold mb-3">{"New entry"}</h3>
+                                    <form class="w-full grid grid-cols-2 gap-x-3 gap-y-2" onsubmit={on_add}>
                                         <label for="name">{"Name:"}</label>
-                                        <input type="text" id="name" name="name" />
-                                        <br/>
+                                        <input class="border-1 border-gray-300 rounded-sm" type="text" id="name" name="name" />
                                         <label for="amount">{"Amount:"}</label>
-                                        <input type="number" id="amount" name="amount" />
-                                        <br/>
+                                        <input class="border-1 border-gray-300 rounded-sm" type="number" id="amount" name="amount" />
                                         <label for="description">{"Description:"}</label>
-                                        <input type="text" id="description" name="description" />
-                                        <br/>
+                                        <input class="border-1 border-gray-300 rounded-sm" type="text" id="description" name="description" />
                                         <label for="image_url">{"Image URL:"}</label>
-                                        <input type="text" id="image_url" name="image_url" />
-                                        <br/>
+                                        <input class="border-1 border-gray-300 rounded-sm" type="text" id="image_url" name="image_url" />
                                         <button class="button-sm button-col-primary" type="submit">{"Add Entry"}</button>
                                     </form>
                                 </>
