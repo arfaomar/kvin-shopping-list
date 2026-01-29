@@ -10,3 +10,9 @@ tokio = { version = "1.49.0", features = ["full"] }
 tower-http = { version = "0.6.8", features = ["fs", "trace", "set-header"] }
 mime_guess = "2.0.5"
 tower = "0.5.3"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+dotenvy = { version = "0.15.7" }
+tracing = { version = "0.1.44"}
+tracing-subscriber = { version = "0.3.22", features = ["fmt", "ansi", "env-filter"] }
+uuid = { version = "1.20.0", features = ["v4"] }
