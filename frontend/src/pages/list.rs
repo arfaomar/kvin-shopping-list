@@ -58,18 +58,18 @@ pub fn list(props: &ListProps) -> Html {
     }
 
     html! {
-        <>
-            <div style="padding: 2rem; font-family: sans-serif;">
-                <h2>{"Shopping List"}</h2>
-                <small style="color: #666;">
+        <div class="container">
+            <div class="flex flex-col gap-2 mb-6">
+                <h1 class="text-3xl font-bold">{"Shopping List"}</h1>
+                <small class="text-gray-600">
                     {"This is the shopping list page. You can edit the list or go back to the index."}
                 </small>
             </div>
-            <div style="display: flex; flex-direction: row;">
-                <button onclick={on_create_new}>{"Create List"}</button>
-                <button onclick={on_edit}>{"Edit List"}</button>
+            <div class="toolbar">
+                <button class="button-lg button-col-primary" onclick={on_create_new}>{"Create List"}</button>
+                <button class="button-lg button-col-primary" onclick={on_edit}>{"Edit List"}</button>
             </div>
-            <div style="padding: 2rem; font-family: sans-serif; display: flex; flex-direction: row;">
+            <div class="card mt-3">
                 <ul>
                     {
                         if let Some(products) = &*products {
@@ -105,6 +105,6 @@ pub fn list(props: &ListProps) -> Html {
                     }
                 </ul>
             </div>
-        </>
+        </div>
     }
 }

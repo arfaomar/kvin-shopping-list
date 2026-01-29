@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --color-primary: #2563eb;
+    --color-secondary: #f59e0b;
+    --color-accent: #10b981;
+}
+
+/* Background Utilities */
+.bg-primary { background-color: var(--color-primary); }
+.bg-secondary { background-color: var(--color-secondary); }
+.bg-accent { background-color: var(--color-accent); }
+
+/* Text Utilities */
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--color-secondary); }
+.text-accent { color: var(--color-accent); }
+
+/* Optional: Hover Utilities */
+.hover\:bg-primary:hover { background-color: var(--color-primary); }
+.hover\:text-primary:hover { color: var(--color-primary); }
+
+/* Border Utilities */
+.border-primary { border-color: var(--color-primary); }
+
+.container {
+    @apply max-w-5xl mx-auto p-4;}
+
+.toolbar {
+    @apply flex justify-between items-center;
+}
+
+.btn {
+    @apply px-4 py-2 rounded text-white bg-indigo-500 hover:bg-blue-500 cursor-pointer;
+}
+
+.button-sm {
+    @apply px-2 py-1 rounded text-white cursor-pointer font-semibold;
+}
+
+.button-lg {
+    @apply px-4 py-2 rounded text-white cursor-pointer font-semibold;
+}
+
+.button-xl {
+    @apply px-6 py-4 rounded text-white cursor-pointer font-semibold;
+}
+
+.button-col-warning {
+    @apply bg-red-600 hover:bg-red-600/70;
+}
+
+.button-col-primary {
+    @apply bg-blue-600 hover:bg-blue-600/70;
+}
+
+.button-col-neutral {
+    @apply bg-gray-600 hover:bg-gray-600/70;
+}
+
+.card {
+    @apply bg-white rounded-lg shadow-md border border-gray-100 p-6;
+}
+
+
+
+.input-text {
+    @apply border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
+.view_edit_container {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-4;
+}
+
+.shopping-list { @apply col-span-6 flex flex-col gap-4; }
+.shopping-list .item { @apply py-4; }
+.shopping-list .item:hover { @apply bg-gray-100; }
+.shopping-list .item td { @apply py-2; }
+.shopping-list .item img { @apply h-16 object-cover pl-2; }

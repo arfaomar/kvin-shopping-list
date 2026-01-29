@@ -143,20 +143,28 @@ pub fn list_edit(props: &ListEditProps) -> Html {
     };
 
     html! {
-        <>
-            <div style="display: flex; flex-direction: row;">
-                <button onclick={on_list_save}>{"Save"}</button>
-                <button onclick={on_list_cancel}>{"Cancel"}</button>
+        <div class="container">
+            <div class="flex flex-col gap-2 mb-6">
+                <h1 class="text-3xl font-bold">{"Edit List"}</h1>
+                <small class="text-gray-600">
+                    {"This is the shopping list edit page. You can add, edit, or remove entries from the list."}
+                </small>
+            </div>
+            <div class="toolbar">
+                <div class="flex justify-between items-center gap-6">
+                    <button class="button-lg button-col-primary" onclick={on_list_save}>{"Save"}</button>
+                    <button class="button-lg button-col-neutral" onclick={on_list_cancel}>{"Cancel"}</button>
+                </div>
                 {
                     if props.id.is_some() {
-                        html! { <button onclick={on_list_delete}>{"Delete"}</button> }
+                        html! { <button class="button-lg button-col-warning" onclick={on_list_delete}>{"Delete"}</button> }
                     } else {
                         html! {}
                     }
                 }
             </div>
-            <div style="padding: 2rem; font-family: sans-serif; display: flex; flex-direction: row;">
-                <div>
+            <div class="grid grid-cols-10 gap-6 mt-3">
+                <div class="card col-span-6">
                     <ul>
                     {
                         if editable_products.products.len() < 1 {
@@ -186,8 +194,8 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                                 html! {
                                     <li key={idx.to_string()}>
                                         { format!("{} - {} - {} - {}", entry.name, entry.amount, entry.description.clone().unwrap_or_default(), entry.image_url.clone().unwrap_or_default()) }
-                                        <button onclick={on_edit}>{"Edit"}</button>
-                                        <button onclick={on_delete}>{"Delete"}</button>
+                                        <button class="button-sm button-col-primary" onclick={on_edit}>{"✎"}</button>
+                                        <button class="button-sm button-col-warning" onclick={on_delete}>{"🗑"}</button>
                                     </li>
                                 }
                             }).collect::<Html>()
@@ -195,7 +203,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                     }
                     </ul>
                 </div>
-                <div>
+                <div class="card col-span-4">
                     {
                         if *edit_mode {
                             let edit_index = current_edited_index.clone();
@@ -237,7 +245,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
 
                                     html! {
                                         <div>
-                                            <h3>{"Edit entry"}</h3>
+                                            <h3 class="text-xl">{"Edit entry"}</h3>
                                             <form onsubmit={on_save}>
                                                 <label for="name">{"Name:"}</label>
                                                 <input type="text" id="name" name="name" value={entry.name.clone()} />
@@ -251,7 +259,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                                                 <label for="image_url">{"Image URL:"}</label>
                                                 <input type="text" id="image_url" name="image_url" value={entry.image_url.clone().unwrap_or_default()} />
                                                 <br/>
-                                                <button type="submit">{"Save Changes"}</button>
+                                                <button class="button-sm button-col-primary" type="submit">{"Save Entry"}</button>
                                             </form>
                                         </div>
                                     }
@@ -264,7 +272,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                         } else {
                             html! {
                                 <>
-                                    <h3>{"New entry"}</h3>
+                                    <h3 class="text-xl">{"New entry"}</h3>
                                     <form onsubmit={on_add}>
                                         <label for="name">{"Name:"}</label>
                                         <input type="text" id="name" name="name" />
@@ -278,7 +286,7 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                                         <label for="image_url">{"Image URL:"}</label>
                                         <input type="text" id="image_url" name="image_url" />
                                         <br/>
-                                        <button type="submit">{"Add Entry"}</button>
+                                        <button class="button-sm button-col-primary" type="submit">{"Add Entry"}</button>
                                     </form>
                                 </>
                             }
@@ -286,6 +294,6 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                     }
                 </div>
             </div>
-        </>
+        </div>
     }
 }
