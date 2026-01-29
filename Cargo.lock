@@ -1040,7 +1040,12 @@ dependencies = [
 name = "shopping-list-frontend"
 version = "0.1.0"
 dependencies = [
- "kvin",
+ "gloo-net",
+ "serde",
+ "serde_json",
+ "uuid",
+ "wasm-bindgen-futures",
+ "web-sys",
  "yew",
  "yew-router",
 ]

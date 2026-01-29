@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-kvin = { git = "https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git" }
 yew = { version = "0.22.0", features = ["csr"] }
 yew-router = { version = "0.19.0" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+web-sys = { version = "0.3.85", features = ["HtmlFormElement", "Window", "Document", "Element", "HtmlElement", "Node", "EventTarget", "KeyboardEvent", "MouseEvent", "HtmlInputElement"] }
+uuid = { version = "1.20.0", features = ["v4", "js"] }
+wasm-bindgen-futures = "0.4.58"
+gloo-net = "0.5.0"
