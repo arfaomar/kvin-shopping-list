@@ -1,5 +1,5 @@
 use axum::body::Body;
-use axum::http::{HeaderValue, Request, header};
+use axum::http::{HeaderValue, Request, StatusCode, header};
 use axum::response::IntoResponse;
 use axum::{Router, routing::get, routing::post};
 use kvin::Kvin;
@@ -24,11 +24,17 @@ use crate::api::{AppState, get_image, kv_delete, kv_get, kv_post, kv_put};
 
 async fn serve_public(req: Request<Body>) -> impl IntoResponse {
     let path = req.uri().path().to_string();
-    let mut res = ServeDir::new("public")
+    let mut res = match ServeDir::new("public")
         .fallback(ServeFile::new("public/index.html"))
         .oneshot(req)
         .await
-        .unwrap(); // TODO: handle error properly
+    {
+        Ok(res) => res,
+        Err(e) => {
+            error!(target: "backend", "Failed to serve static file: {}", e);
+            return (StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error").into_response();
+        }
+    };
 
     if path.ends_with(".wasm") {
         res.headers_mut().insert(
@@ -42,7 +48,7 @@ async fn serve_public(req: Request<Body>) -> impl IntoResponse {
         );
     }
 
-    res
+    res.into_response()
 }
 
 fn load_env() {
