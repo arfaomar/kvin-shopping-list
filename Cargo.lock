@@ -1626,6 +1626,7 @@ dependencies = [
  "gloo-net",
  "serde",
  "serde_json",
+ "thiserror 1.0.69",
  "urlencoding",
  "uuid",
  "wasm-bindgen-futures",

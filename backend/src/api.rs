@@ -90,7 +90,7 @@ pub async fn kv_put(
     store.update(&Key::Text(key_str), value)?; // KeyNotFound -> 404
 
     debug!(target: "backend", "(PUT) Updated key successfully");
-    Ok(StatusCode::NO_CONTENT)
+    Ok(StatusCode::OK)
 }
 
 pub async fn kv_delete(
@@ -103,7 +103,7 @@ pub async fn kv_delete(
     match deleted {
         Some(_) => Ok({
             debug!(target: "backend", "(DELETE) Deleted key successfully");
-            StatusCode::NO_CONTENT
+            StatusCode::OK
         }),
         None => Err({
             debug!(target: "backend", "(DELETE) Key not found");

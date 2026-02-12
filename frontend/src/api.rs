@@ -1,7 +1,7 @@
+use crate::error::ApiError;
 use gloo_net::http::{Method, Request, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::to_string;
-use web_sys::console;
 
 #[derive(Deserialize, Serialize, Clone)]
 pub struct JsonProducts {
@@ -48,10 +48,12 @@ pub async fn create_shopping_list(products: &JsonProducts) -> Result<uuid::Uuid,
         .await
         .map_err(|e| format!("Request error: {:?}", e))?;
 
-    // TODO: Should check for 201 (has to be fixed in backend first)
-    // if response.status() != 201 {
-    //     return Err(format!("Failed to create shopping list: HTTP {}", response.status()));
-    // }
+    if response.status() != 201 {
+        return Err(format!(
+            "Failed to create shopping list: HTTP {}",
+            response.status()
+        ));
+    }
 
     let id_str: String = response
         .text()
@@ -106,27 +108,21 @@ pub struct ImageResponse {
     url: Option<String>,
 }
 
-// TODO REMOVE DEBUG LOGS
-pub async fn get_image_url_for_item(item_name: &str) -> Result<Option<String>, String> {
+pub async fn get_image_url_for_item(item_name: &str) -> Result<Option<String>, ApiError> {
     let q = urlencoding::encode(item_name);
 
-    console::log_1(&format!("Fetching image for query: {}", q).into());
     let response: Response = Request::get(&format!("/api/image?query={}", q))
         .send()
-        .await
-        .map_err(|e| format!("Request error: {:?}", e))?;
-    console::log_1(&format!("After response for query: {}", q).into());
+        .await?;
 
     if response.status() != 200 {
-        return Err(format!("Failed to fetch image: HTTP {}", response.status()));
+        return Err(ApiError::Http(response.status()));
     }
-    console::log_1(&format!("After Status - Before json parse for query: {}", q).into());
 
     let body: ImageResponse = response
         .json()
         .await
-        .map_err(|e| format!("Deserialization error: {:?}", e))?;
-    console::log_1(&format!("After JSON parse for query: {}", q).into());
+        .map_err(|e| ApiError::Deserialization(e.to_string()))?;
 
     Ok(body.url)
 }

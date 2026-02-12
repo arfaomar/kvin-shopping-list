@@ -44,7 +44,7 @@ pub fn item_row(props: &ItemRowProps) -> Html {
                     match get_image_url_for_item(&name).await {
                         Ok(Some(url)) => fetched_url.set(Some(url)),
                         Ok(None) => (),
-                        Err(e) => console::error_1(&e.into()),
+                        Err(e) => console::error_1(&format!("{}", e).into()),
                     }
                 });
             }

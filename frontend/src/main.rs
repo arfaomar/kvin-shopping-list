@@ -1,5 +1,6 @@
 mod api;
 mod components;
+mod error;
 mod pages;
 mod route;
 
