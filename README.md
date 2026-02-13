@@ -48,19 +48,19 @@ This is a full-stack web application for creating and managing shopping lists. I
 This application can be run in two ways:
 
 1.  **Development Mode (Frontend and Backend separately):** This is the recommended approach for development.
-    *   **Run the backend:**
-        In a terminal, from the root of the project, run:
-        ```bash
-        cargo run -p shopping-list-backend
-        ```
-        The backend will be running at `http://localhost:3000`.
     *   **Run the frontend:**
-        In another terminal, navigate to the `frontend` directory and run:
+        In a terminal, navigate to the `frontend` directory and run:
         ```bash
         cd frontend
         trunk serve --open
         ```
-        This will open the application in your web browser at `http://localhost:8080`.
+        This will open the application in your web browser at `http://localhost:8080`, you may close it.
+    *   **Run the backend:**
+        In another terminal, from the root of the project, run:
+        ```bash
+        cargo run -p shopping-list-backend
+        ```
+        The backend will be running at `http://localhost:3000` and serve the frontend files from the `public` directory.
 
 2.  **Production-like Mode (Backend serves Frontend):** This method serves the frontend files from the backend, as it would be in a production environment.
     *   **Build the frontend:**
@@ -88,7 +88,7 @@ To build the application for production, you can use the `trunk build --release`
     ```bash
     trunk build --release
     ```
-    This will create a `dist` directory with the optimized and bundled application files. To have the backend serve these files, copy the contents of the `dist` directory to the `public` directory at the root of the project.
+    This will create a `dist` directory with the optimised and bundled application files. To have the backend serve these files, copy the contents of the `dist` directory to the `public` directory at the root of the project.
 
 ## API Endpoints
 
