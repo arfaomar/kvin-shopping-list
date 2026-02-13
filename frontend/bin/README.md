@@ -1,9 +1,16 @@
-# Instructions
+# Tailwind CSS Binary
 
-Shopping List frontend requires a tailwindcss binary to be present in the `frontend/bin` directory.
-You may download the appropriate binary for your operating system from the [Tailwind CSS GitHub releases page](https://github.com/tailwindlabs/tailwindcss/releases).
+This directory contains the Tailwind CSS binary, which is **essential** for the frontend to build correctly. Trunk, the build tool for this project, uses this binary to compile the Tailwind CSS styles into a single CSS file that is included in the final application.
 
-After downloading and placing the binary in the `frontend/bin` directory, adjust its path based on the binary name for your operating system in `frontend/Trunk.toml`.
+## Why is this important?
+
+Without the Tailwind CSS binary, the application's styles will not be generated, resulting in a completely unstyled user interface.
+
+## Instructions
+
+The correct Tailwind CSS binary for Windows (`tailwindcss.exe`) is already included in this directory. If you are using a different operating system, you will need to download the appropriate binary from the [Tailwind CSS GitHub releases page](https://github.com/tailwindlabs/tailwindcss/releases) and replace the existing `tailwindcss.exe` file.
+
+The `frontend/Trunk.toml` file is already configured to use this binary. You should not need to make any changes to it.
 
 ```toml
 [build]
@@ -11,7 +18,7 @@ dist = "../public"
 
 [[hooks]]
 stage = "pre_build"
-command = "frontend/bin/your-filename-here"  # Replace with the actual binary name
+command = "bin/tailwindcss.exe"
 command_arguments = [
     "-i", "styles/tailwind.css",
     "-o", "../public/tailwind.css",
