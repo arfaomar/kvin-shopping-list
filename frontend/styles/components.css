@@ -41,7 +41,7 @@ td {
 }
 
 .button-sm {
-    @apply px-2 py-1 rounded text-white cursor-pointer font-semibold;
+    @apply px-2 py-2 rounded text-white cursor-pointer font-semibold;
 }
 
 .button-lg {
@@ -91,3 +91,15 @@ td {
              'GRAD' 0,
              'opsz' 24
  }
+
+.item-form {
+    @apply w-full grid grid-cols-2 gap-x-3 gap-y-2;
+}
+
+.item-form input {
+    @apply border-1 border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
+.item-form button {
+    @apply col-span-2;
+}

@@ -3,12 +3,12 @@ use gloo_net::http::{Method, Request, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::to_string;
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone, PartialEq, Debug)]
 pub struct JsonProducts {
     pub(crate) products: Vec<JsonEntry>,
 }
 
-#[derive(Deserialize, Serialize, Clone, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, PartialEq, Debug)]
 pub struct JsonEntry {
     pub name: String,
     pub amount: u32,

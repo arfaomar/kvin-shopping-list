@@ -879,7 +879,7 @@ dependencies = [
 [[package]]
 name = "kvin"
 version = "0.2.0"
-source = "git+ssh://git@code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git#b491c16ff69eeb2e76b5991331ecedee4fc3078b"
+source = "git+https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin.git#b491c16ff69eeb2e76b5991331ecedee4fc3078b"
 dependencies = [
  "crc",
  "tempfile",

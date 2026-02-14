@@ -1,11 +1,14 @@
-use wasm_bindgen_futures::spawn_local;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::console;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
-use crate::api::{JsonProducts, get_shopping_list};
-use crate::components::item_row::{ItemRow, ItemRowProps};
+
 use crate::route::Route;
+
+use crate::api::{JsonProducts, get_shopping_list};
+
+use crate::components::item_table::ItemTable;
 
 #[derive(Properties, PartialEq)]
 pub struct ListProps {
@@ -15,6 +18,20 @@ pub struct ListProps {
 #[function_component(List)]
 pub fn list(props: &ListProps) -> Html {
     let navigator = use_navigator().unwrap();
+
+    
+    let on_share = Callback::from(move |_| {
+        let window = web_sys::window().unwrap();
+        let href = window.location().href().unwrap();
+
+        let clipboard = window.navigator().clipboard();
+
+        spawn_local(async move {
+            let promise = clipboard.write_text(&href);
+
+            let _ = JsFuture::from(promise).await;
+        });
+    });
 
     let on_create_new = {
         let navigator = navigator.clone();
@@ -31,7 +48,7 @@ pub fn list(props: &ListProps) -> Html {
         })
     };
 
-    let products = use_state(|| None::<JsonProducts>);
+    let products = use_state(|| JsonProducts { products: vec![] });
     let load_error = use_state(|| false);
     {
         let products = products.clone();
@@ -47,7 +64,7 @@ pub fn list(props: &ListProps) -> Html {
                 match get_shopping_list(id).await {
                     Ok(fetched_products) => {
                         console::log_1(&"Products fetched successfully.".into());
-                        products.set(Some(fetched_products));
+                        products.set(fetched_products.clone());
                     }
                     Err(err) => {
                         load_error.set(true);
@@ -67,34 +84,24 @@ pub fn list(props: &ListProps) -> Html {
                 </small>
             </header>
             <div class="toolbar my-4">
-                <button class="button-lg button-col-primary" onclick={on_create_new}>{"Create List"}</button>
+                <div class="flex justify-between items-center gap-6">
+                    <button class="button-lg button-col-primary" onclick={on_create_new}>{"Create List"}</button>
+                    <button class="button-lg button-col-neutral" onclick={on_share}>{"Share"}</button>
+                </div>
                 <button class="button-lg button-col-primary" onclick={on_edit}>{"Edit List"}</button>
             </div>
             <div class="card">
-                <table class="w-full">
-                    <thead>
-                        <tr>
-                            <th class="w-32"></th>
-                            <th class="text-left">{"Item"}</th>
-                            <th class="text-left">{"Quantity"}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    {
-                        if let Some(products) = &*products {
-                            products.products.iter().cloned().map(|entry| {
-                                html! { <ItemRow entry={entry}> <></> </ItemRow> }
-                            }).collect::<Html>()
-                        } else {
-                            if *load_error {
-                                html! { <p style="color: red;">{"Error loading products."}</p> }
-                            } else {
-                                html! { <p>{"Loading products..."}</p> }
-                            }
+                {
+                    if *load_error {
+                        html! {
+                            <p class="text-red-500">
+                                {"Failed to load products. Please try again later."}
+                            </p>
                         }
+                    } else {
+                        html! { <ItemTable products={products.clone()} /> }
                     }
-                    </tbody>
-                </table>
+                }
             </div>
         </div>
     }
