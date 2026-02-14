@@ -27,7 +27,7 @@ pub fn item_form(props: &ItemFormProps) -> Html {
                     .as_string()
                     .unwrap_or_default()
                     .parse()
-                    .unwrap_or(0),
+                    .unwrap_or(1),
                 description: form_data.get("description").as_string(),
                 image_url: form_data.get("image_url").as_string(),
             };
@@ -37,7 +37,7 @@ pub fn item_form(props: &ItemFormProps) -> Html {
 
     let new_entry = JsonEntry {
         name: "".to_string(),
-        amount: 0,
+        amount: 1,
         description: None,
         image_url: None,
     };
@@ -52,9 +52,9 @@ pub fn item_form(props: &ItemFormProps) -> Html {
             <h3 class="text-xl font-semibold mb-3">{text_title}</h3>
             <form class="item-form" onsubmit={on_submit}>
                 <label for="name">{"Name:"}</label>
-                <input type="text" id="name" name="name" value={entry.name.clone()} />
+                <input type="text" id="name" name="name" required=true value={entry.name.clone()} />
                 <label for="amount">{"Amount:"}</label>
-                <input type="number" id="amount" name="amount" value={entry.amount.to_string()} />
+                <input type="number" id="amount" name="amount" min="1" value={entry.amount.to_string()} />
                 <label for="description">{"Description:"}</label>
                 <input type="text" id="description" name="description" value={entry.description.clone().unwrap_or_default()} />
                 <label for="image_url">{"Image URL:"}</label>
