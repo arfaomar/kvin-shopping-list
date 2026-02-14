@@ -56,7 +56,7 @@ This application can be run in two ways:
         ```
         This will open the application in your web browser at `http://localhost:8080`, you may close it.
     *   **Run the backend:**
-        In another terminal, from the root of the project, run:
+        In another terminal, *from the root of the project*, run:
         ```bash
         cargo run -p shopping-list-backend
         ```
