@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::api::{JsonProducts};
+use crate::api::JsonProducts;
 
 use crate::components::item_image::ItemImage;
 
@@ -16,11 +16,18 @@ pub struct ItemTableProps {
 
 #[component(ItemTable)]
 pub fn item_table(props: &ItemTableProps) -> Html {
+    let on_edit = props
+        .on_edit
+        .clone()
+        .unwrap_or_else(|| Callback::from(|_| {}));
+    let on_delete = props
+        .on_delete
+        .clone()
+        .unwrap_or_else(|| Callback::from(|_| {}));
 
-    let on_edit = props.on_edit.clone().unwrap_or_else(|| Callback::from(|_| {}));
-    let on_delete = props.on_delete.clone().unwrap_or_else(|| Callback::from(|_| {}));
-
-    if let Some(products) = &props.products && !products.products.is_empty() {
+    if let Some(products) = &props.products
+        && !products.products.is_empty()
+    {
         html! {
             <table class="w-full gap-2">
                 <thead>

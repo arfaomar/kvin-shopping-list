@@ -1,8 +1,7 @@
-use wasm_bindgen_futures::{spawn_local, JsFuture};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::console;
 use yew::prelude::*;
 use yew_router::prelude::*;
-
 
 use crate::route::Route;
 
@@ -19,19 +18,24 @@ pub struct ListProps {
 pub fn list(props: &ListProps) -> Html {
     let navigator = use_navigator().unwrap();
 
-    
-    let on_share = Callback::from(move |_| {
-        let window = web_sys::window().unwrap();
-        let href = window.location().href().unwrap();
+    let is_shared = use_state(|| false);
 
-        let clipboard = window.navigator().clipboard();
+    let on_share = {
+        let is_shared = is_shared.clone();
+        Callback::from(move |_| {
+            let is_shared = is_shared.clone();
+            let window = web_sys::window().unwrap();
+            let href = window.location().href().unwrap();
 
-        spawn_local(async move {
-            let promise = clipboard.write_text(&href);
+            let clipboard = window.navigator().clipboard();
 
-            let _ = JsFuture::from(promise).await;
-        });
-    });
+            spawn_local(async move {
+                let promise = clipboard.write_text(&href);
+                is_shared.set(!*is_shared);
+                let _ = JsFuture::from(promise).await;
+            });
+        })
+    };
 
     let on_create_new = {
         let navigator = navigator.clone();
@@ -86,7 +90,13 @@ pub fn list(props: &ListProps) -> Html {
             <div class="toolbar my-4">
                 <div class="flex justify-between items-center gap-6">
                     <button class="button-lg button-col-primary" onclick={on_create_new}>{"Create List"}</button>
-                    <button class="button-lg button-col-neutral" onclick={on_share}>{"Share"}</button>
+                    <button class="button-lg button-col-primary focus:button-col-neutral" onclick={on_share}>{
+                            if *is_shared {
+                                "Copied"
+                            } else {
+                                "Copy URL"
+                            }
+                        }</button>
                 </div>
                 <button class="button-lg button-col-primary" onclick={on_edit}>{"Edit List"}</button>
             </div>

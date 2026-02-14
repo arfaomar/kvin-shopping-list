@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use wasm_bindgen_futures::spawn_local;
+use yew::prelude::*;
 
 use crate::api::{JsonEntry, get_image_url_for_item};
 
@@ -23,7 +23,7 @@ pub fn item_image(props: &ItemImageProps) -> Html {
                 "Fetching fetched image (ItemImage): {:?}",
                 fetched_url.clone()
             )
-                .into(),
+            .into(),
         );
 
         use_effect_with((name.clone(), !has_provided_image), {

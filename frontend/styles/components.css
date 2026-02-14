@@ -59,7 +59,7 @@ td {
 .button-col-primary {
     @apply bg-blue-600 hover:bg-blue-600/70;
 }
-
+.focus\:button-col-neutral:focus { @apply bg-gray-600 hover:bg-gray-600/70; }
 .button-col-neutral {
     @apply bg-gray-600 hover:bg-gray-600/70;
 }

@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use web_sys::{FormData, HtmlFormElement};
+use yew::prelude::*;
 
 use crate::api::JsonEntry;
 
@@ -11,7 +11,6 @@ pub struct ItemFormProps {
 
 #[component(ItemForm)]
 pub fn item_form(props: &ItemFormProps) -> Html {
-
     let on_submit = {
         let callback = props.on_submit.clone();
         let index = props.entry.as_ref().map(|(idx, _)| *idx);
@@ -23,8 +22,12 @@ pub fn item_form(props: &ItemFormProps) -> Html {
 
             let entry = JsonEntry {
                 name: form_data.get("name").as_string().unwrap_or_default(),
-                amount: form_data.get("amount").as_string().unwrap_or_default()
-                    .parse().unwrap_or(0),
+                amount: form_data
+                    .get("amount")
+                    .as_string()
+                    .unwrap_or_default()
+                    .parse()
+                    .unwrap_or(0),
                 description: form_data.get("description").as_string(),
                 image_url: form_data.get("image_url").as_string(),
             };
@@ -38,7 +41,6 @@ pub fn item_form(props: &ItemFormProps) -> Html {
         description: None,
         image_url: None,
     };
-
 
     let (entry, text_title, text_button) = match &props.entry {
         Some(entry) => (entry.clone().1, "Edit entry", "Save"),

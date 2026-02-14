@@ -1,13 +1,13 @@
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_router::prelude::*;
-use wasm_bindgen_futures::spawn_local;
 
 use crate::route::Route;
 
-use crate::api::{JsonProducts, get_shopping_list, JsonEntry};
+use crate::api::{JsonEntry, JsonProducts, get_shopping_list};
 
-use crate::components::item_table::ItemTable;
 use crate::components::item_form::ItemForm;
+use crate::components::item_table::ItemTable;
 
 #[derive(Properties, PartialEq)]
 pub struct ListEditProps {
@@ -30,7 +30,9 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                             products.set(fetched_products.clone());
                         }
                         Err(err) => {
-                            web_sys::console::log_1(&format!("Error fetching products: {}", err).into());
+                            web_sys::console::log_1(
+                                &format!("Error fetching products: {}", err).into(),
+                            );
                         }
                     }
                 });
@@ -55,7 +57,9 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                             navigator.push(&Route::List { id });
                         }
                         Err(err) => {
-                            web_sys::console::log_1(&format!("Error updating list: {}", err).into());
+                            web_sys::console::log_1(
+                                &format!("Error updating list: {}", err).into(),
+                            );
                         }
                     }
                 } else {
@@ -66,7 +70,9 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                             navigator.push(&Route::List { id: new_id });
                         }
                         Err(err) => {
-                            web_sys::console::log_1(&format!("Error creating list: {}", err).into());
+                            web_sys::console::log_1(
+                                &format!("Error creating list: {}", err).into(),
+                            );
                         }
                     }
                 }
@@ -100,7 +106,9 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                             navigator.push(&Route::Index);
                         }
                         Err(err) => {
-                            web_sys::console::log_1(&format!("Error deleting list: {}", err).into());
+                            web_sys::console::log_1(
+                                &format!("Error deleting list: {}", err).into(),
+                            );
                         }
                     }
                 });
@@ -136,10 +144,13 @@ pub fn list_edit(props: &ListEditProps) -> Html {
                     .products
                     .iter()
                     .enumerate()
-                    .filter_map(
-                        |(i, entry)|
-                        if i == index { None } else { Some(entry.clone()) }
-                    )
+                    .filter_map(|(i, entry)| {
+                        if i == index {
+                            None
+                        } else {
+                            Some(entry.clone())
+                        }
+                    })
                     .collect(),
             });
         })
