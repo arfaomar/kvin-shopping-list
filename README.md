@@ -6,7 +6,7 @@ This is a full-stack web application for creating and managing shopping lists. I
 
 *   **Backend:**
     *   [Axum](https://github.com/tokio-rs/axum): A web application framework that's ergonomic, modular, and fast.
-    *   [Kvin](https://code.fbi.h-da.de/advanced-systems-programming-ws2526/y7/kvin): A key-value store for data storage.
+    *   [Kvin](https://github.com/arfaomar/kvin): A key-value store for data storage.
     *   [Tokio](https://tokio.rs/): An asynchronous runtime for Rust.
     *   [Serde](https://serde.rs/): A framework for serializing and deserializing Rust data structures.
     *   [Pexels API](https://www.pexels.com/api/): For fetching images for products.
